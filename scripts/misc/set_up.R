@@ -10,3 +10,5 @@ if (!requireNamespace("here", quietly = TRUE)) {
 base::source(here::here("islet_cartography_scrna/scripts/misc/package_load.R"))
 base::source(here::here("islet_cartography_scrna/scripts/misc/functions.R"))
 base::source(here::here("islet_cartography_scrna/scripts/misc/misc.R"))
+base::source(here::here("islet_cartography_scrna/scripts/misc/marker_genes_functions.R"))
+base::source(here::here("islet_cartography_scrna/scripts/misc/deepdive_associated_genes_functions.R"))
