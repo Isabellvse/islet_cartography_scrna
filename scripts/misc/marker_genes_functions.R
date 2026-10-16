@@ -39,7 +39,7 @@ forest_plot_meta <- function(m){
     type = "dataset")
   
   pooled <- tibble(
-    dataset = "Random effects (HK-IQ)",
+    dataset = "Random",
     TE = m$TE.random,
     se = m$seTE.random,
     lower = m$lower.random,
@@ -49,7 +49,8 @@ forest_plot_meta <- function(m){
     weight = 100,
     type = "pooled",
     I2 = m$I2,
-    tau = m$tau
+    tau2 = m$tau2,
+    pval = m$pval.random
   )
   
   dat <- studies |>
@@ -192,6 +193,75 @@ process_and_save <- function(deseq_path, target, meta_path, save_path, overwrite
   
   invisible(NULL)
 }
+
+
+
+# Plotting ----------------------------------------------------------------
+#' Make a forest plot of meta data
+#'
+#' @param meta_df A dataframe with relevant meta data information
+#' @param title A character string, with title of plot
+#' @param x_axis A character string with x-axis title
+#'
+#' @returns Patchwork object
+meta_forest_plot <- function(meta_df, title, x_axis){
+  
+  # Prepare labels
+  meta_df <- meta_df |>
+    dplyr::mutate(
+      est_ci = sprintf("%.2f [%.2f, %.2f]", TE, lower, upper),
+      se_lab = sprintf("%.2f", se),
+      w_lab  = sprintf("%.1f%%", weight),
+      n_e    = n.e,
+      n_c    = n.c
+    )
+  
+  # Make table
+  tab_long <- meta_df |>
+    dplyr::select(dataset, type, `n (Exp)` = n_e, `n (Ctrl)` = n_c,
+                  Weight = w_lab, SE = se_lab, `log OR [95% CI]` = est_ci) |>
+    dplyr::mutate(dplyr::across(-c(dataset, type), as.character)) |>
+    tidyr::pivot_longer(-c(dataset, type), names_to = "col", values_to = "label") |>
+    dplyr::mutate(col = factor(col, levels = c("n (Exp)", "n (Ctrl)", "Weight", "SE", "log OR [95% CI]")))
+  
+  tab_p <- tab_long |>
+    ggplot2::ggplot(ggplot2::aes(x = col, y = dataset, label = label,
+                                 fontface = ifelse(type == "pooled", "bold", "plain"))) +
+    ggplot2::geom_text(size = 2, hjust = 0.5) +
+    ggplot2::scale_x_discrete(position = "top") +
+    my_theme_void() +
+    ggplot2::theme(axis.text.x = ggplot2::element_text(face = "bold", size = 5))
+  
+  # Make forest plot
+  pooled <- meta_df |> dplyr::filter(type == "pooled")
+  
+  het_label <- sprintf("Heterogenity: I\u00B2 = %.1f%% p = %.3f", pooled$I2 * 100, pooled$pval)
+  
+  forest_p <- meta_df |> 
+    ggplot2::ggplot(ggplot2::aes(x = TE, y =dataset, shape = type, color = type)) +
+    ggplot2::geom_vline(xintercept = 0, color = "grey") +
+    ggplot2::geom_pointrange(ggplot2::aes(xmin = lower, xmax = upper), size = 0.3) +
+    ggplot2::scale_x_continuous(
+      breaks = scales::pretty_breaks(n = 6),
+      labels = scales::label_number(accuracy = 0.1)
+    ) +
+    ggplot2::scale_shape_manual(values = c(dataset = 16, pooled = 18)) +
+    ggplot2::scale_color_manual(values = c(dataset = "black", pooled = "red")) +
+    ggplot2::scale_y_discrete(labels = function(x) stringr::str_to_upper(x) |> 
+                                stringr::str_replace("_", " ")) +
+    ggplot2::labs(x = x_axis,
+                  caption = het_label) +
+    my_theme() +
+    ggplot2::theme(axis.title.y = ggplot2::element_blank(),
+                   legend.position = "none")
+  
+  return(forest_p + tab_p + patchwork::plot_layout(widths = c(0.5, 2)) + 
+           plot_annotation(title = title, 
+                           theme=ggplot2::theme(plot.title=ggplot2::element_text(hjust=0.5))))
+  
+}
+
+
 
 # Evidence score ----------------------------------------------------------
 directional_evidence_score <- function(raw_path, meta_path, save_path, name, overwrite = FALSE){
