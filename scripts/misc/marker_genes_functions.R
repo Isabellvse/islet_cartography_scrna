@@ -57,7 +57,7 @@ forest_plot_meta <- function(m){
     dplyr::arrange(TE) |>
     dplyr::bind_rows(pooled) |>
     dplyr::mutate(
-      dataset = fct_rev(fct_inorder(dataset)),   # keep current order, pooled at bottom
+      dataset = forcats::fct_rev(forcats::fct_inorder(dataset))   # keep current order, pooled at bottom
     )
   
   return(dat)
@@ -81,7 +81,7 @@ forest_plot_loo <- function(m){
     type = "dataset")
   
   pooled <- 
-    tibble(omitted = "None (all studies)",
+    tibble(omitted = "None (all datasets)",
            TE = m$TE.pooled, se = m$seTE.pooled,
            lower = m$lower.pooled, upper = m$upper.pooled,
            pval = m$pval.pooled, tau2 = m$tau2.pooled, I2 = m$I2.pooled, 
@@ -91,7 +91,7 @@ forest_plot_loo <- function(m){
     dplyr::arrange(TE) |>
     dplyr::bind_rows(pooled) |>
     dplyr::mutate(
-      omitted = fct_rev(fct_inorder(omitted)),   # keep current order, pooled at bottom
+      omitted = forcats::fct_rev(forcats::fct_inorder(omitted))   # keep current order, pooled at bottom
     )
   
   return(dat)
@@ -218,11 +218,11 @@ meta_forest_plot <- function(meta_df, title, x_axis){
   
   # Make table
   tab_long <- meta_df |>
-    dplyr::select(dataset, type, `n (Exp)` = n_e, `n (Ctrl)` = n_c,
-                  Weight = w_lab, SE = se_lab, `log OR [95% CI]` = est_ci) |>
+    dplyr::select(dataset, type, `log OR [95% CI]` = est_ci, SE = se_lab, `n (Exp)` = n_e, `n (Ctrl)` = n_c,
+                  Weight = w_lab) |>
     dplyr::mutate(dplyr::across(-c(dataset, type), as.character)) |>
     tidyr::pivot_longer(-c(dataset, type), names_to = "col", values_to = "label") |>
-    dplyr::mutate(col = factor(col, levels = c("n (Exp)", "n (Ctrl)", "Weight", "SE", "log OR [95% CI]")))
+    dplyr::mutate(col = factor(col, levels = c("log OR [95% CI]", "SE", "n (Exp)", "n (Ctrl)", "Weight")))
   
   tab_p <- tab_long |>
     ggplot2::ggplot(ggplot2::aes(x = col, y = dataset, label = label,
@@ -261,6 +261,74 @@ meta_forest_plot <- function(meta_df, title, x_axis){
   
 }
 
+#' Make a forest plot of leave-one-out meta analysis
+#'
+#' @param loo_df A dataframe with relevant loo data information
+#' @param title A character string, with title of plot
+#' @param x_axis A character string with x-axis title
+#'
+#' @returns Patchwork object
+loo_forest_plot <- function(loo_df, title, x_axis) {
+  
+  # Prepare labels; keep numeric I2/pval for the caption
+  loo_df <- loo_df |>
+    dplyr::mutate(
+      est_ci  = sprintf("%.2f [%.2f, %.2f]", TE, lower, upper),
+      se_lab  = sprintf("%.2f", se),
+      tau2_lab = sprintf("%.3f", tau2),
+      I2_lab  = sprintf("%.1f%%", I2 * 100),
+      p_lab   = sprintf("%.2f", pval)
+    )
+  
+  # Make table
+  tab_long <- loo_df |>
+    dplyr::select(omitted, type,
+                  SE = se_lab,
+                  `log OR [95% CI]` = est_ci,
+                  p = p_lab,
+                  tau2 = tau2_lab,
+                  I2 = I2_lab) |>
+    tidyr::pivot_longer(-c(omitted, type), names_to = "col", values_to = "label") |>
+    dplyr::mutate(col = factor(col,
+                               levels = c("log OR [95% CI]", "SE", "p", "tau2", "I2"),
+                               labels = c("log OR [95% CI]", "SE", "p", "tau\u00B2", "I\u00B2")))
+  
+  tab_p <- tab_long |>
+    ggplot2::ggplot(ggplot2::aes(x = col, y = omitted, label = label,
+                                 fontface = ifelse(type == "pooled", "bold", "plain"))) +
+    ggplot2::geom_text(size = 2, hjust = 0.5) +
+    ggplot2::scale_x_discrete(position = "top") +
+    my_theme_void() +
+    ggplot2::theme(axis.text.x = ggplot2::element_text(face = "bold", size = 5))
+  
+  # Make forest plot
+  pooled <- loo_df |> dplyr::filter(type == "pooled")
+  het_label <- sprintf("Heterogeneity (all datasets): I\u00B2 = %.1f%%, tau\u00B2 = %.3f, p = %.3f",
+                       pooled$I2 * 100, pooled$tau2, pooled$pval)
+  
+  forest_p <- loo_df |>
+    ggplot2::ggplot(ggplot2::aes(x = TE, y = omitted, shape = type, color = type)) +
+    ggplot2::geom_vline(xintercept = 0, color = "grey") +
+    ggplot2::geom_pointrange(ggplot2::aes(xmin = lower, xmax = upper), size = 0.3) +
+    ggplot2::scale_x_continuous(
+      breaks = scales::pretty_breaks(n = 6),
+      labels = scales::label_number(accuracy = 0.1)
+    ) +
+    ggplot2::scale_shape_manual(values = c(dataset = 16, pooled = 18)) +
+    ggplot2::scale_color_manual(values = c(dataset = "black", pooled = "red")) +
+    ggplot2::scale_y_discrete(labels = function(x) stringr::str_to_upper(x) |>
+                                stringr::str_replace("_", " ")) +
+    ggplot2::labs(x = x_axis, y = "Omitted dataset", caption = het_label) +
+    my_theme() +
+    ggplot2::theme(legend.position = "none")
+  
+  forest_p + tab_p +
+    patchwork::plot_layout(widths = c(0.5, 2)) +
+    patchwork::plot_annotation(
+      title = title,
+      theme = ggplot2::theme(plot.title = ggplot2::element_text(hjust = 0.5))
+    )
+}
 
 
 # Evidence score ----------------------------------------------------------
