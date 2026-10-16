@@ -58,6 +58,11 @@ meta_counts <- meta_filtered |>
   )
 
 # Meta analysis -----------------------------------------------------------
+# Nest data into cell type per dataset.
+# keep track of is sex is confounded
+# count number of donors in each disease
+# remove pre-diabetic donors
+# keep only datasets where sex is not confounded and both disease states are present
 per_dataset <- meta_counts |> 
   dplyr::filter(!disease_hba1c == "pre") |> 
   tidyr::nest(.by = c("ic_id_dataset", "cell_type_broad")) |> 
@@ -77,6 +82,29 @@ per_dataset <- meta_counts |>
   tidyr::unnest(n_donors) |> 
   dplyr::filter(n_disease > 1, !sex_confounded)
 
+# Save number of donors
+pdf(
+  file = here::here("islet_cartography_scrna/data/cell_type_proportions/plot/number_of_donors_dataset_nd_t2d.pdf"),
+  height = 1.5,
+  width = 5)
+per_dataset |> 
+  dplyr::select(-data, -n_disease, -n_sex) |> 
+  tidyr::pivot_longer(tidyselect::where(is.numeric), names_to = "disease", values_to = "n") |> 
+  ggplot2::ggplot(ggplot2::aes(y = ic_id_dataset, x = n, fill = disease)) +
+  ggplot2::geom_bar(stat = "identity", position = ggplot2::position_dodge()) +
+  ggplot2::facet_wrap(~cell_type_broad, nrow = 1, 
+                      labeller = labeller(
+                        cell_type_broad = function(x)
+                          ggplot2::label_wrap_gen(width = 10)(stringr::str_to_sentence(gsub("_", " ", x))))) +
+  ggplot2::scale_y_discrete(labels = function(x) stringr::str_to_upper(x) |> 
+                              stringr::str_replace("_", " ")) +
+  ggplot2::scale_x_continuous(breaks = \(x) c(0, max(x)),
+                              labels = scales::label_number(drop0trailing = TRUE)) +
+  ggplot2::labs(x = "Number of donors",
+                y = "Dataset",
+                fill = "Disease") +
+  my_theme()
+dev.off()
 
 # Fit glmm
 per_dataset <- per_dataset |> 
@@ -114,20 +142,20 @@ trusted_fit <- per_dataset |>
   dplyr::filter(fit_trusted)
 
 # How many datasets are in cell types with trusted fits
-trusted_fit |> dplyr::select(ic_id_dataset, cell_type_broad) |> 
+n_datasets_per_cell_type <- trusted_fit |> dplyr::select(ic_id_dataset, cell_type_broad) |> 
   dplyr::group_by(cell_type_broad) |> 
-  dplyr::tally()
+  dplyr::tally(name = "n_datasets")
 
 # Estimated means ---------------------------------------------------------
-trusted_fit <- trusted_fit |> 
-  dplyr::mutate(emm = purrr::map(fit, \(fit){
-    emmeans::emmeans(fit, ~ disease_hba1c, 
-                     type = "response", 
-                     weights = "proportional")}),
-  contrast = purrr::map(emm, \(emm){
-    emmeans::contrast(emm, method = "pairwise") |> 
-      broom::tidy(conf.int = TRUE)
-  }))
+# trusted_fit <- trusted_fit |> 
+#   dplyr::mutate(emm = purrr::map(fit, \(fit){
+#     emmeans::emmeans(fit, ~ disease_hba1c, 
+#                      type = "response", 
+#                      weights = "proportional")}),
+#   contrast = purrr::map(emm, \(emm){
+#     emmeans::contrast(emm, method = "pairwise") |> 
+#       broom::tidy(conf.int = TRUE)
+#   }))
 
 # Find the log odds of being x cells type in t2d
 trusted_fit <- trusted_fit |> 
@@ -146,119 +174,90 @@ meta_an <- trusted_fit |>
   dplyr::select(ic_id_dataset, cell_type_broad, contrast, n_nd, n_t2d) |> 
   tidyr::unnest("contrast") |> 
   tidyr::nest(.by = c("cell_type_broad")) |> 
-  dplyr::mutate(meta = purrr::map(data, \(df){
-    meta_analysis(df = df, 
+  dplyr::mutate(meta = purrr::map(data, \(df)
+    meta::metagen(data = df, 
                   TE = estimate,
                   seTE = std.error,
                   studlab = ic_id_dataset,
                   n.e = n_t2d,
-                  n.c = n_nd)
-  })) |> 
-  tidyr::unnest("meta") 
+                  n.c = n_nd,
+                  prediction = FALSE, 
+                  common = FALSE, 
+                  random = TRUE,
+                  method.random.ci = "HK", 
+                  adhoc.hakn.ci = "IQWiG6")),
+    loo = purrr::map(meta, \(m) meta::metainf(m, pooled = "random"))) |> 
+  dplyr::left_join(n_datasets_per_cell_type)
 
 # Get meta results
-meta_an |> 
-  dplyr::filter(studlab == "metagen (random effects)") |> 
+meta_plot <- meta_an |> 
+  dplyr::mutate(meta = purrr::map(meta, \(m) meta::metabind(list(m))$data)) |> 
+  tidyr::unnest(meta) |> 
   dplyr::mutate(fdr = stats::p.adjust(pval, "fdr"),
                star = dplyr::case_when(
                   fdr <= 0.05  ~ "*",
                   .default = ""
-                )) |> 
-  ggplot2::ggplot(ggplot2::aes(x = TE, y = cell_type_broad, color = k)) +
-  ggplot2::geom_pointrange(ggplot2::aes(xmin = lower, xmax = upper)) +
-  ggplot2::geom_text(ggplot2::aes(label = star, x = upper + 0.1), 
-                     vjust = 0.8, color = "black", size = 5) +
-  ggplot2::labs(title = "nd and t2d",
-                x = "log odds ratio") +
-  ggplot2::geom_vline(xintercept = 0)
-
-meta_an |> 
-  dplyr::filter(studlab == "metagen (random effects)") |> 
-  dplyr::mutate(fdr = stats::p.adjust(pval, "fdr"),
-                star = dplyr::case_when(
-                  fdr <= 0.05  ~ "*",
-                  .default = ""
                 )) 
 
-raw_data <- meta_an |> 
-  dplyr::select(cell_type_broad, data) |> 
-  tidyr::unnest("data") |> 
-  dplyr::select(cell_type_broad, ic_id_dataset, TE = estimate, seTE = std.error, 
-                lower = conf.low, upper = conf.high) 
+# order of cells
+cell_order <- meta_plot |> dplyr::arrange(TE) |> 
+  pull(cell_type_broad)
 
-meta_an |> 
-  dplyr::select(-data) |> 
-  dplyr::filter(studlab == "metagen (random effects)") |> 
-  dplyr::mutate(ic_id_dataset = "meta") |> 
-  dplyr::select(cell_type_broad, ic_id_dataset, TE, seTE, 
-                lower, upper) |> 
-  dplyr::full_join(raw_data) |> 
-  dplyr::mutate(color = dplyr::case_when(ic_id_dataset == "meta" ~ "yes",
-                                         .default = "no")) |> 
-  ggplot2::ggplot(ggplot2::aes(x = TE, y = ic_id_dataset, color = color)) +
-  ggplot2::geom_pointrange(ggplot2::aes(xmin = lower, xmax = upper)) +
-  ggplot2::facet_wrap(~cell_type_broad, scales = "free") +
+meta_plot$cell_type_broad <- factor(meta_plot$cell_type_broad, levels = cell_order)
+overview <- meta_plot |>  
+  ggplot2::ggplot(ggplot2::aes(x = TE, y = cell_type_broad)) +
+  ggplot2::geom_pointrange(ggplot2::aes(xmin = lower, xmax = upper), size = 0.1) +
+  ggplot2::geom_text(ggplot2::aes(label = star, x = upper + 0.1), 
+                     vjust = 0.8, color = "black", size = 5) +
+  ggplot2::scale_x_continuous(
+    breaks = scales::pretty_breaks(n = 6),
+    labels = scales::label_number(accuracy = 0.1)
+  ) +
+  ggplot2::scale_y_discrete(labels = function(x) stringr::str_to_title(x) |> 
+                              stringr::str_replace("_", " ")) +
+  ggplot2::labs(title = "The odds of being a cell type in T2D",
+                x = "log odds ratio") +
   ggplot2::geom_vline(xintercept = 0) +
-  ggplot2::labs(x = "Log odds ratio t2d vs nd") +
-  ggplot2::theme(legend.position = "none")
+  my_theme() +
+  ggplot2::theme(axis.title.y = ggplot2::element_blank())
 
-bad_one <- per_dataset |> dplyr::filter(ic_id_dataset == "ic_3", cell_type_broad == "myeloid")
-bad_one$fit[[1]] |> glmmTMB::diagnose()
+max_n <- max(meta_plot$n_datasets)
+n_dataset <- meta_plot |>  
+  ggplot2::ggplot(ggplot2::aes(x = n_datasets, y = cell_type_broad)) +
+  ggplot2::geom_bar(stat="identity", position = ggplot2::position_dodge()) +
+  ggplot2::labs(x = "Number of datasets") +
+  ggplot2::scale_x_continuous(
+    breaks = c(0, max_n),
+    labels = scales::label_number(accuracy = 1),
+    expand = ggplot2::expansion(mult = c(0, 0.05))
+  )+
+  my_theme() +
+  ggplot2::theme(axis.text.y = ggplot2::element_blank(),
+                 axis.ticks.y = ggplot2::element_blank(),
+                 axis.title.y = ggplot2::element_blank())
 
-bad_one$fit|> glmmTMB::diagnose()
-
-meta_test <- meta_an |> dplyr::filter(cell_type_broad == "beta") |> 
-  dplyr::select(data) |> 
-  tidyr::unnest("data")
-
-meta_test2 <- meta::metagen(TE = estimate, 
-                            seTE = std.error, 
-                            studlab = ic_id_dataset, 
-                            data = meta_test, 
-                            common = F, sm = "OR")
-meta::forest(meta_test2, prediction = T)
-
-
-# All forest plots --------------------------------------------------------
-library(dplyr)
-library(tidyr)
-library(meta)
-library(grid)
-library(gridExtra)
-cell_types <- unique(meta_an$cell_type_broad)
-pdf(width = 20)
-lapply(cell_types, function(ct) {
-  
-  dat <- meta_an |> 
-    dplyr::filter(cell_type_broad == ct) |> 
-    dplyr::select(data) |> 
-    tidyr::unnest("data")
-  
-  m <- meta::metagen(
-    TE      = estimate,
-    seTE    = std.error,
-    studlab = ic_id_dataset,
-    data    = dat,
-    common  = FALSE,
-    sm      = "OR"
-  )
-  
-  meta::forest(m, prediction = TRUE)
-  
-  grid::grid.text(
-    ct,
-    x = 0.5, y = 0.98,
-    gp = grid::gpar(fontsize = 14, fontface = "bold")
-  )
-})
+pdf(here::here("islet_cartography_scrna/data/cell_type_proportions/plot/odds_of_being_a_cell_type_in_t2d.pdf"),
+    width = 3,
+    height = 2)
+overview + n_dataset + patchwork::plot_layout(guides = "collect", widths = c(1, 0.3))
 dev.off()
-names(forest_grobs) <- cell_types
 
-# combine into one plot (e.g. 2 columns, adjust as needed)
-pdf()
-forest_grobs
+
+# Forest plots ------------------------------------------------------------
+meta_list <- meta_an |>
+  dplyr::mutate(meta = purrr::map(meta, forest_plot_meta)) |> 
+  dplyr::select(cell_type_broad, meta) |> 
+  tibble::deframe()
+
+
+pdf(here::here("islet_cartography_scrna/data/cell_type_proportions/plot/foresplot_meta.pdf"),
+    width = 5,
+    height = 2)
+meta_list |> 
+  purrr::imap(\(df, ct) meta_forest_plot(meta_df = df, title = glue::glue("Odds of being a {ct} cell in T2D"), x_axis = "Log OR"))
 dev.off()
-gridExtra::grid.arrange(grobs = forest_grobs, ncol = 1)
+
+
 # glmm --------------------------------------------------------------------
 fits <- meta_counts |> 
   base::split(~cell_type_broad) |> 
