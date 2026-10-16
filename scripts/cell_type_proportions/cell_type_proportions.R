@@ -242,7 +242,6 @@ pdf(here::here("islet_cartography_scrna/data/cell_type_proportions/plot/odds_of_
 overview + n_dataset + patchwork::plot_layout(guides = "collect", widths = c(1, 0.3))
 dev.off()
 
-
 # Forest plots ------------------------------------------------------------
 meta_list <- meta_an |>
   dplyr::mutate(meta = purrr::map(meta, forest_plot_meta)) |> 
@@ -256,6 +255,33 @@ pdf(here::here("islet_cartography_scrna/data/cell_type_proportions/plot/foresplo
 meta_list |> 
   purrr::imap(\(df, ct) meta_forest_plot(meta_df = df, title = glue::glue("Odds of being a {ct} cell in T2D"), x_axis = "Log OR"))
 dev.off()
+
+
+# Forest plot loo ---------------------------------------------------------
+loo_list <- meta_an |>
+  dplyr::mutate(loo = purrr::map(loo, forest_plot_loo)) |> 
+  dplyr::select(cell_type_broad, loo) |> 
+  tibble::deframe()
+
+pdf(here::here("islet_cartography_scrna/data/cell_type_proportions/plot/foresplot_loo.pdf"),
+    width = 5,
+    height = 2)
+loo_list |> 
+  purrr::imap(\(df, ct) loo_forest_plot(loo_df = df, title = glue::glue("Odds of being a {ct} cell in T2D"), x_axis = "Log OR"))
+dev.off()
+
+# Save --------------------------------------------------------------------
+meta_an |> 
+  dplyr::select(cell_type_broad, data) |> 
+  tidyr::unnest("data") |> 
+  vroom::vroom_write(here::here("islet_cartography_scrna/data/cell_type_proportions/files/odds_ratio_nd_t2d.csv"), delim = ",")
+
+
+
+
+
+
+
 
 
 # glmm --------------------------------------------------------------------
