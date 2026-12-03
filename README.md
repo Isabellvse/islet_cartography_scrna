@@ -9,7 +9,7 @@ The resulting web resource will be made publicly available for other researchers
 
 ## Status of project
 
-The current status of the project, right now, is that the core atlas has been generated and annotated. However, as I am leaving, the remaining biological analysis will need to be carried out by someone else. To continue the biological analysis, please have a look at this [README](handover/README.md) file, which will introduce you to (hopefully) everything you will need to continue this project without having to go through all of my old scripts.
+The current status of the project, right now, is that the core atlas has been generated and annotated. However, as I am leaving, the remaining biological analysis will need to be carried out by someone else. To continue the biological analysis, please have a look at this :open_file_folder: [README](handover/README.md) file, in the handover folder, which will introduce you to (hopefully) everything you will need to continue this project without having to go through all of my old scripts.
 
 ## Continuing this project
 
