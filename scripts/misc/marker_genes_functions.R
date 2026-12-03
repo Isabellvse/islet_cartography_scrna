@@ -1,24 +1,47 @@
 # Meta analysis of DEGs ---------------------------------------------------
-#' Load deseq2 result as dataframe
+#' Load DESeq2 results as a dataframe with columns needed for metagen
 #'
-#' @param deseq_path path to deseq 2 results
-#' @param meta_path path to meta data results
-#' @param target target cell type, e.g. beta
+#' @param deseq_path path to DESeq2 results
+#' @param meta_path path to sample meta data (only used for "markers")
+#' @param target target cell type, e.g. "beta" (only used for "markers")
+#' @param analysis one of "markers", "t2d_nd", "pre_nd"
 #'
-#' @returns a dataframe 
-load_deseq2_results <- function(deseq_path, meta_path, target){
-  res <- vroom::vroom(deseq_path,
-                      show_col_types = F,
-                      col_select = c(gene_symbol, TE = log2FoldChange, seTE = lfcSE, padj, target, reference, dataset, t2d, nd, pre))
+#' @returns a dataframe with TE, seTE, padj, dataset, ne, nc, ...
+load_deseq2_results <- function(deseq_path, meta_path = NULL, target = NULL,
+                                analysis = c("markers", "t2d_nd", "pre_nd")) {
+  analysis <- match.arg(analysis)
   
-  meta <- vroom::vroom(meta_path, show_col_types = F) |>
-    dplyr::rename(group = dplyr::all_of(paste0(target, "_vs_other"))) |>
-    dplyr::count(dataset, group) |>
-    tidyr::pivot_wider(names_from = group, values_from = n) |>
-    dplyr::rename(ne = dplyr::all_of(target), nc = other)
+  cols <- c("gene_symbol", "log2FoldChange", "lfcSE", "padj",
+            "target", "reference", "dataset", "t2d", "nd", "pre")
   
-  res <- res |> dplyr::left_join(meta, by = "dataset")
-  return(res)
+  res <- vroom::vroom(deseq_path, show_col_types = FALSE,
+                      col_select = dplyr::any_of(cols)) |>
+    dplyr::rename(TE = log2FoldChange, seTE = lfcSE)
+  
+  if (analysis == "markers") {
+    stopifnot(!is.null(meta_path), !is.null(target))
+    
+    meta <- vroom::vroom(meta_path, show_col_types = FALSE)
+    # Get grouping columns
+    grp_col <- names(meta)[startsWith(names(meta), paste0(target, "_vs_"))]
+    
+    counts <- meta |>
+      dplyr::rename(group = dplyr::all_of(grp_col)) |>
+      dplyr::count(dataset, group) |>
+      tidyr::pivot_wider(names_from = group, values_from = n)
+    
+    other <- setdiff(names(counts), c("dataset", target))
+    counts <- dplyr::rename(counts, ne = dplyr::all_of(target), nc = dplyr::all_of(other))
+    
+    
+    res <- dplyr::left_join(res, counts, by = "dataset")
+    
+  } else {
+    exp_col <- c(t2d_nd = "t2d", pre_nd = "pre")[[analysis]]
+    res <- dplyr::rename(res, ne = dplyr::all_of(exp_col), nc = nd)
+  }
+  
+  res
 }
 
 #' Return data for forest plot, meta analysis
@@ -114,20 +137,61 @@ direction_agreement <- function(m) {
 }
 
 #' Everything for one gene (runs on a worker): returns only small tables
+# process_gene <- function(df) {
+#   m   <- meta::metagen(
+#     TE = TE, seTE = seTE, studlab = dataset, data = df, n.e = ne, n.c = nc,
+#     method.tau = "DL", prediction = FALSE, common = FALSE, random = TRUE)
+#   loo <- meta::metainf(m, pooled = "random")
+#   
+#   tibble::tibble(
+#     pooled_data = list(dplyr::bind_cols(meta::metabind(list(m))$data,
+#                                         direction_agreement(m))),
+#     forest_meta = list(forest_plot_meta(m)),
+#     forest_loo  = list(forest_plot_loo(loo))
+#   )
+# }
+
+
+
 process_gene <- function(df) {
-  m   <- meta::metagen(
-    TE = TE, seTE = seTE, studlab = dataset, data = df, n.e = ne, n.c = nc,
-    method.tau = "DL", prediction = FALSE, common = FALSE, random = TRUE,
-    method.random.ci = "HK", adhoc.hakn.ci = "IQWiG6")
-  loo <- meta::metainf(m, pooled = "random")
+  msgs <- character()
+  
+  res <- withCallingHandlers(
+    {
+      m   <- meta::metagen(
+        TE = TE, seTE = seTE, studlab = dataset, data = df, n.e = ne, n.c = nc,
+        method.tau = "DL", prediction = FALSE, common = FALSE, random = TRUE)
+      loo <- meta::metainf(m, pooled = "random")
+      
+      list(
+        pooled = dplyr::bind_cols(meta::metabind(list(m))$data,
+                                  direction_agreement(m)),
+        forest_meta = forest_plot_meta(m),
+        forest_loo  = forest_plot_loo(loo)
+      )
+    },
+    warning = \(w) {
+      msgs <<- c(msgs, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    }
+  )
+  
+  # Warnings go into the pooled table
+  res$pooled$warned   <- length(msgs) > 0
+  res$pooled$warn_msg <- if (length(msgs) > 0) {
+    paste(unique(msgs), collapse = " | ")
+  } else {
+    NA_character_
+  }
   
   tibble::tibble(
-    pooled_data = list(dplyr::bind_cols(meta::metabind(list(m))$data,
-                                        direction_agreement(m))),
-    forest_meta = list(forest_plot_meta(m)),
-    forest_loo  = list(forest_plot_loo(loo))
+    pooled_data = list(res$pooled),
+    forest_meta = list(res$forest_meta),
+    forest_loo  = list(res$forest_loo)
   )
 }
+
+
 
 #' meta analysis and loo for one gene
 #'
@@ -136,15 +200,14 @@ process_gene <- function(df) {
 #' @param target target cell type e.g. "beta"
 #'
 #' @returns a nested data frame
-run_metagen_deseq2 <- function(deseq_path, meta_path, target) {
-  load_deseq2_results(deseq_path, meta_path, target = target) |>
-    tidyr::drop_na(padj) |>
+run_metagen_deseq2 <- function(deseq_path, meta_path, target, analysis) {
+  load_deseq2_results(deseq_path, meta_path, target = target, analysis = analysis) |>
     tidyr::nest(.by = "gene_symbol") |>
     dplyr::filter(purrr::map_int(data, nrow) > 1) |>
     dplyr::mutate(
       res = furrr::future_map(
         data, process_gene,
-        .options = furrr::furrr_options(scheduling = 20))
+        .options = furrr::furrr_options(scheduling = 4, seed = NULL))
     ) |>
     dplyr::select(-data) |>
     tidyr::unnest(res)  
@@ -173,7 +236,29 @@ unnest_gene <- function(output, col) {
 #' @param overwrite whether to overwrite results
 #'
 #' @returns nothing
-process_and_save <- function(deseq_path, target, meta_path, save_path, overwrite = FALSE) {
+# process_and_save <- function(deseq_path, target, analysis = "markers", meta_path, save_path, overwrite = FALSE) {
+#   out <- \(sub, ext) file.path(save_path, sub, paste0(target, ".", ext))
+#   
+#   if (!overwrite && file.exists(out("meta_forest_loo", "csv"))) {
+#     message("Already exists - skipping ", target)
+#     return(invisible(NULL))
+#   }
+#   
+#   message("Processing: ", target)
+#   
+#   output <- run_metagen_deseq2(deseq_path, meta_path, target, analysis)
+#   
+#   purrr::walk2(
+#     c("pooled_data", "forest_meta", "forest_loo"),
+#     c("meta_pooled", "meta_forest", "meta_forest_loo"),
+#     \(col, sub) vroom::vroom_write(unnest_gene(output, col), out(sub, "csv"), delim = ",")
+#   )
+#   
+#   invisible(NULL)
+# }
+
+
+process_and_save <- function(deseq_path, target, analysis = "markers", meta_path, save_path, overwrite = FALSE) {
   out <- \(sub, ext) file.path(save_path, sub, paste0(target, ".", ext))
   
   if (!overwrite && file.exists(out("meta_forest_loo", "csv"))) {
@@ -183,7 +268,11 @@ process_and_save <- function(deseq_path, target, meta_path, save_path, overwrite
   
   message("Processing: ", target)
   
-  output <- run_metagen_deseq2(deseq_path, meta_path, target)
+  output <- run_metagen_deseq2(deseq_path, meta_path, target, analysis)
+  
+  # Quick summary in the console
+  n_warned <- sum(purrr::map_lgl(output$pooled_data, \(x) isTRUE(x$warned)))
+  message(target, ": ", n_warned, " of ", nrow(output), " genes had warnings")
   
   purrr::walk2(
     c("pooled_data", "forest_meta", "forest_loo"),
@@ -193,7 +282,6 @@ process_and_save <- function(deseq_path, target, meta_path, save_path, overwrite
   
   invisible(NULL)
 }
-
 
 
 # Plotting ----------------------------------------------------------------

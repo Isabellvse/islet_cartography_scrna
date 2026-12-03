@@ -13,12 +13,13 @@ dir.create(paste0(base_path, "/", "cell_type_broad/meta_pooled"), showWarnings =
 dir.create(paste0(base_path, "/", "cell_type_broad/meta_forest"), showWarnings = FALSE)
 dir.create(paste0(base_path, "/", "cell_type_broad/meta_forest_loo"), showWarnings = FALSE)
 dir.create(paste0(base_path, "/", "cell_type_broad/meta_plots"), showWarnings = FALSE)
+dir.create(paste0(base_path, "/", "nd_t2d_per_dataset/pooled_data"), showWarnings = FALSE)
 dir.create(paste0(base_path, "/", "cell_type_broad/evidence_score"), showWarnings = FALSE)
 
 library(furrr)
-future::plan(future::multicore, workers = 98) # use multisession if running in R studio
+future::plan(future::multicore, workers = 60) # use multisession if running in R studio
 future::nbrOfWorkers()
-
+# In terminal: Rscript islet_cartography_scrna/scripts/marker_genes/cell_type_broad.R
 # Run meta analysis -------------------------------------------------------
 dir_path <- here::here("islet_cartography_scrna/data/annotate/deseq_onevsother_broad_unique")
 all_files <- list.files(dir_path, pattern = "\\.csv$", full.names = TRUE)
@@ -38,9 +39,27 @@ df_paths <- all_files |>
 
 stopifnot(identical(names(meta_paths), names(df_paths)))
 
+# df_paths |>
+#   purrr::iwalk(\(x, idx) purrr::possibly(process_and_save)(deseq_path = x,
+#                                                            meta_path = meta_paths[[idx]],
+#                                                            target = idx,
+#                                                            analysis = "markers",
+#                                                            save_path = paste0(base_path, "/", "cell_type_broad")))
 
+# Only run specific cell types
+cell_types <- c("beta", "alpha", "delta", "gamma", "epsilon")
+
+setdiff(cell_types, names(df_paths)) 
+
+df_paths_sub <- df_paths[names(df_paths) %in% cell_types]
+
+# run
 df_paths |>
-  purrr::iwalk(\(x, idx) purrr::possibly(process_and_save)(deseq_path = x,
-                                                           meta_path = meta_paths[[idx]],
-                                                           target = idx,
-                                                           save_path = paste0(base_path, "/", "cell_type_broad")))
+  purrr::iwalk(\(x, idx) purrr::possibly(process_and_save, quiet = FALSE)(
+    deseq_path = x,
+    meta_path  = meta_paths[[idx]],
+    target     = idx,
+    overwrite = F,
+    analysis   = "markers",
+    save_path  = paste0(base_path, "/", "cell_type_broad")))
+
