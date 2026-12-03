@@ -4,7 +4,7 @@
 
 **In short:** all preprocessing is finished. The final, annotated atlas <kbd>data/anndata/AH_combined.h5ad</kbd> is ready to use, and you can start biological analyses **without reading or rerunning any preprocessing scripts**. Figure 1, Supplementary Figure 1, the supplementary tables and the methods are done. Three biological analyses were started but not finished.
 
-**Read first:** this README → [adata_description.md](adata_description.md) → [methods.pdf](../data/paper_text/methods.pdf) → [Figure 1](../data/figures/figure_1/figure_1.pdf) and [Supplementary Figure 1](../data/figures/supplementary_figure_1/supplementary_figure_1.pdf). Everything else is reference, to look up when needed.
+**Read first:** this README → [adata_description.md](adata_description.md) → [methods.pdf](../data/paper_text/methods.pdf) → [Figure 1](../data/figures/figure_1/figure_1.pdf) and [Supplementary Figure 1](../data/figures/supplementary_figure_1/supplementary_figure_1.pdf) → [figure_legend.pdf](../data/paper_text/figure_legend.pdf). Everything else is reference, to look up when needed.
 
 *All paths are relative to the shared project folder `/work/islet_cartography_scrna/`. The data is only there, not in git.*
 
