@@ -1,0 +1,85 @@
+category,step,folder,script,purpose,main_input,main_output,status,notes
+preprocess,01,generate_wget,wget.R,Build download commands for raw data of each study from raw metadata,data_raw/meta/*,wget lists,final,
+preprocess,02,download_alignment,<dataset>/ (25 folders),Download fastq and align with STARsolo per dataset,wget lists; scripts/hg38 index,STARsolo count matrices (data_raw),final,One folder per dataset; alignment parameters in supplementary_table_alignment_parameters.csv
+preprocess,02,strandedness,*.sh,Check library strandedness on a subset of samples before alignment,fastq,scripts/strandedness/results,final,Not tracked in git
+preprocess,03,meta_data,AA_raw_metadata.R,Parse raw metadata of each study into a common format,data_raw/meta/*,data/metadata/<dataset>.csv,final,
+preprocess,04,meta_data,AB_combine_metadata.R,Combine processed metadata into one list,data/metadata/*.csv,data/metadata/meta_list_1.qs,final,
+preprocess,05,meta_data,AC_ic_id.R,Create Islet Cartography IDs (ic_id_*) and join with STAR QC,metadata list; STAR QC,data/metadata/id_list.qs,final,
+preprocess,06,meta_data,AD_techinical_variation.R,Harmonize technical and donor metadata used for integration and objects,data/metadata*; data_raw/meta/*,data/metadata_harmonized/meta_harmonized.csv,final,
+preprocess,07,meta_data,AE_extended_metadata.R,Harmonize medication (HPAP/Motakis) and Patch-seq metadata,data_raw/meta/HPAP; Motakis,data/metadata_harmonized/meta_harmonized_medication.csv; meta_harmonized_patch.csv,final,
+preprocess,08,quality_control,AA_star_alignment_qc.R,Add STAR alignment QC to ic ids,STAR logs,data/quality_control/star_quality_raw.qs,final,
+preprocess,09,quality_control,AB_find_empty_droplets.R,Find empty droplets / barcode ranks per sample,STARsolo matrices,data/quality_control/first_pass/barcode_ranks,final,
+preprocess,10,quality_control,AC_rank_plots.R,Plot barcode rank plots,barcode ranks,data/quality_control/first_pass/plots,final,
+preprocess,11,quality_control,AD_quality_control_metrics.R,Compute per-cell QC metrics per study,STARsolo matrices,data/quality_control/first_pass/quality_metrics,final,
+preprocess,12,quality_control,AE_quality_control_plots.R,Plot QC metrics per study/donor/sample,quality_metrics; first_pass_threshold.csv,data/quality_control/first_pass/plots,final,
+preprocess,13,quality_control,AF_quality_control_thresholds.R,Set QC thresholds per study and mark excluded samples/donors,quality_metrics,data/quality_control/first_pass/first_pass_threshold.csv; quality_metrics_updated,final,
+preprocess,14,prepare_anndata,AA_prepare_files_for_anndata.R,Prepare matrices + metadata for AnnData creation,QC'd matrices; harmonized metadata,data/metadata_harmonized/metadata_combined_harmonized.csv; barcodes,final,
+preprocess,15,prepare_anndata,AB_create_anndata_objects.ipynb,Create one AnnData per dataset,prepared files,data/anndata/raw/<dataset>.h5ad,final,
+preprocess,16,prepare_anndata,AC_normalize_by_gene_length.ipynb,Gene-length normalize read-based full-length data and combine all datasets,data/anndata/raw/*.h5ad; genome_files/gene_lengths.csv,data/anndata/A_combined.h5ad,final,
+preprocess,17,prepare_anndata,AD_determine_sex_and_clean_adata.ipynb,Predict sex from expression; flag revoked data; clean object,A_combined.h5ad,data/anndata/AB_combined.h5ad; data/sex_predicted/files/sex_predicted_results.csv; data_status_per_barcode.csv,final,Supp. Fig 1A
+preprocess,18,integrate,AA_preapre_for_integration.ipynb,Principal component regression of covariates (which covariates drive variance),AB_combined.h5ad,data/integrate/files/pcr_permutation_*.csv,final,Supp. Fig 1C
+preprocess,19,integrate,AB_integrate_first_pass.ipynb,First-pass integration with several tools (PCA / scVI / scPoli / sysVI) and HVG sets,AB_combined.h5ad,data/integrate/first_pass/embedding,final,Uses run_*.py
+preprocess,20,integrate,AC_first_pass_benchmark.ipynb,Benchmark first-pass embeddings (scIB-type metrics),first-pass embeddings,data/integrate/first_pass (benchmark_*.csv; adata_full.h5ad),final,
+preprocess,21,integrate,AD_first_pass_umap.ipynb,UMAPs of first-pass embeddings + colour palettes,first-pass objects,plots; *_colormap.csv,final,
+preprocess,22,integrate,AE_second_pass_integrate.ipynb,Second pass: integration with own VAE model,data/integrate/first_pass/objects/adata_full.h5ad,data/anndata/AC_combined.h5ad,final,VAE model classes are defined inside the notebook
+preprocess,23,integrate,AF_second_pass_benchmark.ipynb,Benchmark first + second pass models,AC_combined.h5ad,data/integrate/second_pass/files/benchmark_*.csv,final,Supp. Fig 1D
+preprocess,24,integrate,AG_cleanup_object.ipynb,Keep winning embedding in object,AC_combined.h5ad,data/anndata/AD_combined.h5ad,final,
+preprocess,25,integrate,AI_second_pass_plot_umap.ipynb,UMAP of second-pass winner,AD_combined.h5ad,plots,final,
+preprocess,26,quality_control_per_cluster,AA_predict_doublets.ipynb,Predict doublets (droplet data) using second-pass model,AD_combined.h5ad,doublet_probabilities.csv,final,
+preprocess,27,quality_control_per_cluster,AB_marker_scores.ipynb,Marker gene scores per cell (Azimuth gene sets),AD_combined.h5ad,marker_gene_scores.csv,final,
+preprocess,28,quality_control_per_cluster,AC_deep_cluster.ipynb,High-resolution clustering for per-cluster QC,AD_combined.h5ad,AD_combined.h5ad (clusters),final,
+preprocess,29,quality_control_per_cluster,AD_export_quality_control_metrics.ipynb,Export per-cluster QC metrics and DE of suspicious clusters,AC/AD_combined.h5ad,data/quality_control_per_cluster/first_pass/files/adata_obs.csv; diff_genes_*.csv,final,
+preprocess,30,quality_control_per_cluster,AE_quality_control_plots.R,Decide low-quality / doublet clusters,adata_obs.csv,barcodes_pass_qc.csv; barcodes_failed_qc.csv,final,
+preprocess,31,quality_control_per_cluster,AF_quality_control_per_cluster.ipynb,Remove failed barcodes; add ic_id_platform_adjusted_sample,AB_combined.h5ad; barcodes_pass_qc.csv,data/anndata/AE_combined.h5ad,final,
+preprocess,32,integrate,AJ_third_pass_integrate.ipynb,Third pass: train own VAE grid on QC'd cells,AE_combined.h5ad,data/anndata/AF_combined.h5ad (X_latent_*),final,VAE model classes (NegativeBinomial; Encoder; Decoder; VAE) are defined inside the notebook
+preprocess,33,integrate,AK_third_pass_benchmark.ipynb,Benchmark third-pass latents,AF_combined.h5ad,data/integrate/third_pass/files/benchmark_*.csv,final,
+preprocess,34,integrate,AL_third_pass_plotting_benchmark.R,Plot third-pass benchmark,third_pass benchmark csv,data/integrate/third_pass/plot,final,
+preprocess,35,integrate,AM_third_pass_plot_umap.ipynb,Neighbors + UMAP on X_latent_1,AF_combined.h5ad,data/anndata/AG_combined.h5ad,final,
+preprocess,36,annotate,AA_prepare.ipynb,Leiden clustering for annotation,AF_combined.h5ad,AG_combined.h5ad; leiden_1.5_clusterings_igraph.csv,final,TODO: check order vs integrate/AM (both write AG_combined)
+preprocess,37,annotate,AB_cleanup_adata_add_extended_metadata.ipynb,Add data_status; medication; patch-seq metadata and predicted sex,AG_combined.h5ad + metadata csvs,data/anndata/AH_combined.h5ad,final,
+preprocess,38,annotate,AC_add_cell_type_annotation_to_anndata.ipynb,Add manual cell_type / cell_type_broad to object,AH_combined.h5ad,AH_combined.h5ad (in place); data/annotate/files/obs.csv,final,
+preprocess,39,annotate,AD_find_duplicated_donors_and_donors_to_exclude.R,Find donors present in several datasets; choose which to keep; add revoked,data/annotate/files/obs.csv,data/duplicated_donors.csv; data/excluded_donors.csv,final,Copied to data/supplementary_files
+preprocess,40,annotate,AE_marker_genes_deseq2_cell_type_broad_unique_donor.ipynb,Pseudobulk DESeq2 one-vs-rest per broad cell type per dataset,AH_combined.h5ad; duplicated_donors.csv,data/annotate/deseq_onevsother_broad_unique,final,Input for marker_genes/cell_type_broad*.R
+preprocess,41,annotate,AF_marker_genes_deseq2_cell_type_between_unique_donor.ipynb,Pseudobulk DESeq2 between sub cell types within broad types; UMAP export,AH_combined.h5ad; duplicated_donors.csv,data/annotate/deseq_onevsother_unique_between,final,Also exports Figure 1C data
+preprocess,42,annotate,AG_canonical_genes_score.ipynb,UCell scores of canonical marker gene sets,AH_combined.h5ad,data/annotate/files/ucell_canonical_genes.csv,final,Supp. Fig 1F
+preprocess,43,annotate,AH_annotation_agreement.R,Agreement between own annotation and study annotations,obs.csv,data/annotate/plot,final,Supp. Fig 1G-H
+paper,,marker_genes,cell_type_broad.R,Meta-analysis of broad cell type marker DESeq2 results across datasets,data/annotate/deseq_onevsother_broad_unique,data/marker_genes/cell_type_broad/meta_*,final,Run with Rscript
+paper,,marker_genes,cell_type_broad_robust_markers.R,Select robust markers + top 4 per broad type,meta results,data/marker_genes/cell_type_broad/robust_markers,final,Figure 1D
+paper,,marker_genes,cell_type_broad_dotplot.R,Dotplot of top 4 markers (broad),robust_markers/top_4.csv,meta_plots,final,Figure 1D
+paper,,marker_genes,cell_type_broad_forest.R,Forest / leave-one-out plots of top markers (broad),meta results,meta_plots,final,Figure 1E (IAPP beta)
+paper,,marker_genes,cell_type_between.R,Meta-analysis of sub cell type markers,data/annotate/deseq_onevsother_unique_between,data/marker_genes/cell_type_between/meta_*,final,
+paper,,marker_genes,cell_type_between_robust_markers.R,Robust markers + top 4 per sub cell type,meta results,data/marker_genes/cell_type_between/robust_markers,final,Figure 1D
+paper,,marker_genes,cell_type_between_dotplot.R,Dotplot of top 4 markers (sub types),top_4.csv,meta_plots,final,
+paper,,marker_genes,cell_type_between_forest.R,Forest plots of top markers (sub types),meta results,meta_plots,final,
+paper,,marker_genes,canonical_marker_genes.R,Plot UCell canonical marker scores,ucell_canonical_genes.csv,data/annotate/plot,final,Supp. Fig 1F
+paper,,cell_type_proportions,cell_type_proportions.R,Cell type proportions ND vs T2D: per-dataset binomial GLM + meta-analysis + leave-one-out,obs.csv; excluded_donors.csv,data/cell_type_proportions/files,final,Figure 1F
+paper,,meta_data_overview,AA_overview.R,Metadata overview heatmap; donor stats; cells per donor; composition,obs.csv,data/meta_data_overview,final,Figure 1A-B; Supp. Fig 1B; 1I
+paper,,meta_data_overview,covariate_correlation.R,Test whether covariates differ by diabetes status,meta_data_after_annotate.csv,blood_and_bmi_statistical_test.csv,final,Figure 1B tests
+paper,,integrate,plot_pca_regression.R,Plot principal component regression,pcr_permutation_*.csv,pcr_permutation_plot.pdf,final,Supp. Fig 1C
+paper,,integrate,AH_plotting_benchmark.R,Plot second-pass benchmark,second_pass benchmark csv,data/integrate/second_pass/plot,final,Supp. Fig 1D
+paper,,figures,figure_1.R,Assemble Figure 1 and export source data + manifest,see manifest,data/figures/figure_1,final,
+paper,,figures,supplementary_figure_1.R,Assemble Supp. Figure 1 and export source data + manifest,see manifest,data/figures/supplementary_figure_1,final,
+paper,,supplementary_files,meta_data.ipynb,Export obs as meta_data.csv and write column descriptions,AH_combined.h5ad,data/supplementary_files/meta_data.csv; meta_data_description.csv,final,Also writes AH_combined.h5ad
+paper,,supplementary_files,canonical_marker_genes.ipynb,Export canonical marker gene sets,gene set dicts,data/supplementary_files/canonical_marker_genes.csv,final,
+paper,,supplementary_files,table_*.R (16 scripts),One script per supplementary table (name matches table),various,data/supplementary_files/tables/supplementary_table_<name>.csv,final,
+exploration_unfinished,,differential_genes_across_disease,nd_t2d_per_dataset.ipynb,Pseudobulk DESeq2 ND vs T2D per cell type per dataset,AH_combined.h5ad; excluded_donors.csv,data/differential_genes_across_disease/nd_t2d_per_dataset,unfinished,Current approach (older DE attempts have been deleted)
+exploration_unfinished,,differential_genes_across_disease,nd_t2d_per_dataset.R,Meta-analysis of per-dataset DE results,per-dataset DESeq2 results,nd_t2d_per_dataset/meta_*,unfinished,
+exploration_unfinished,,differential_genes_across_disease,nd_t2d_per_dataset_beta.R,Beta cell DE results: volcano; forest; Reactome GSEA,meta results (beta),nd_t2d_per_dataset/plots,unfinished,
+exploration_unfinished,,differential_genes_across_disease,nd_t2d_per_dataset_correlation.R,Diagnostics: logFC correlation between datasets; p-value histograms; dispersion,per-dataset results,nd_t2d_per_dataset/plots,unfinished,
+exploration_unfinished,,differential_genes_across_disease,nd_t2d_per_dataset_p_value.R,P-value handling for meta-analysis,per-dataset results,,unfinished,
+exploration_unfinished,,cell_type_prioritization,AA_augur.ipynb,Augur: which cell types change most with disease (per dataset),AH_combined.h5ad,data/cell_type_prioritization/files/augur_*.csv,unfinished,
+exploration_unfinished,,cell_type_prioritization,AB_meta_analysis.R,Combine Augur scores across datasets,augur_full_results.csv,data/cell_type_prioritization/plot,unfinished,
+exploration_unfinished,,scdrs,prepare_gene_sets.ipynb,Build trait gene sets from GWAS summary statistics (download + gwaslab QC/liftover; MAGMA gene-level analysis; scdrs munge_gs),data/scdrs/files/gwas_process_file.txt; data/scdrs/ref_magma; data/scdrs/reference,data/scdrs/sumstats_annotated; data/scdrs/pval_zscore; data/scdrs/gs_files/all_traits_geneset.gs,unfinished,Optional GWAS-based gene sets; not used by disease_relevance (which uses PoPS gene sets). Needs the scrna_cartography_gwas env and the MAGMA binary in /work/islet_cartography_scrna/MAGMA
+exploration_unfinished,,disease_relevance,AA_prepare_gene_sets.R,Gene sets for disease relevance scores (PoPS),NIHMS1956161 supp tables,gene sets,unfinished,
+exploration_unfinished,,disease_relevance,AB_disease_scores.ipynb,Disease relevance scores per dataset,AH_combined.h5ad,data/disease_relevance,unfinished,
+helper,,misc,my_anndata.py,AnnData helpers (creation; HVG; UMAP plotting),,,final,
+helper,,misc,functions.R,General R helpers (directories; QC; reading),,,final,
+helper,,misc,misc.R,Platform definitions + QC metric helpers,,,final,
+helper,,misc,marker_genes_functions.R,DESeq2 result loading + meta-analysis (meta::metagen) + forest plots,,,final,Core of all meta-analyses
+helper,,misc,package_load.R / set_up.R,Load R packages / set up library paths,,,final,
+helper,,misc,calculate_gene_lengths.r,Mean transcript length per gene,GTF,genome_files/gene_lengths.csv,final,Used by prepare_anndata/AC
+helper,,misc,define_mito_ribo_protein_genes.R,Define mito / ribo / protein-coding genes,genome_files,mito_ribo_protein_genes.qs,final,
+helper,,misc,marker_genes.ipynb,Build marker gene lists from databases (CellMarker; PanglaoDB; Azimuth),databases,data/marker_database,final,
+helper,,misc,diff_genes.py,Pseudobulk / DESeq2 helpers and percentage of cells expressing a gene,,,final,Only compute_pct_expressing is used (annotate/AE + AF); the other functions are not used by any script
+helper,,misc,misc.py,Small Python utilities (create_directories; to_snake_case),,,final,Imported by most Python notebooks
+helper,,integrate,run_pca.py / run_scvi.py / run_scpoli.py / run_scpoli_celltype.py / run_sysvi.py / load_covariate_embedding_scpoli.py,Command-line runners for first-pass integration tools,,,final,

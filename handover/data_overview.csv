@@ -1,0 +1,49 @@
+category,path,size,produced_by,description,keep
+paper,data/anndata/AH_combined.h5ad,22 GB,annotate/AC + supplementary_files/meta_data.ipynb,FINAL atlas object - use this (see handover/adata_description.md),yes
+preprocess,data/anndata/A_combined.h5ad,13 GB,prepare_anndata/AC,All datasets combined; gene-length normalized. Keep until the paper is accepted (reviewer reanalysis); then it can be deleted,optional
+preprocess,data/anndata/AB_combined.h5ad,26 GB,prepare_anndata/AD,+ predicted sex; revoked flag. Keep until the paper is accepted (reviewer reanalysis); then it can be deleted,optional
+preprocess,data/anndata/AC_combined.h5ad,31 GB,integrate/AE,+ second-pass embeddings. Keep until the paper is accepted (reviewer reanalysis); then it can be deleted,optional
+preprocess,data/anndata/AD_combined.h5ad,26 GB,integrate/AG,+ second-pass winner only. Keep until the paper is accepted (reviewer reanalysis); then it can be deleted,optional
+preprocess,data/anndata/AE_combined.h5ad,22 GB,quality_control_per_cluster/AF,After per-cluster QC. Keep until the paper is accepted (reviewer reanalysis); then it can be deleted,optional
+preprocess,data/anndata/AF_combined.h5ad,23 GB,integrate/AJ,+ third-pass latents. Keep until the paper is accepted (reviewer reanalysis); then it can be deleted,optional
+preprocess,data/anndata/AG_combined.h5ad,22 GB,integrate/AM; annotate/AA,+ neighbors; UMAP; leiden. Keep until the paper is accepted (reviewer reanalysis); then it can be deleted,optional
+preprocess,data/anndata/raw/,13 GB,prepare_anndata/AB,One AnnData per dataset. Only starting point for rebuilding all combined objects,yes
+preprocess,data/anndata/metadata/,653 MB,prepare_anndata/AA,Per-dataset metadata for AnnData creation,yes
+preprocess,data/anndata/preprocess/,13 GB,prepare_anndata/AC,One AnnData per dataset used as input for A_combined.h5ad: copies of data/anndata/raw/ where read-based (full-length) datasets are replaced by gene-length normalized versions. All content is already in A_combined.h5ad (and AH_combined.h5ad layers[counts]); can be deleted if space is needed - rerunning prepare_anndata/AC regenerates it from raw/,optional
+preprocess,data_raw/,725 MB,download_alignment; manual,Raw metadata files from studies (data_raw/meta/<dataset>),yes
+preprocess,data/metadata/,35 MB,meta_data/AA-AC,Parsed per-dataset metadata; ic id lists,
+preprocess,data/metadata_harmonized/,777 MB,meta_data/AD; AE; prepare_anndata/AA,Harmonized metadata (incl. medication; patch-seq),
+preprocess,data/star_quality/,15 MB,quality_control/AA,STAR alignment QC,
+preprocess,data/quality_control/,7.6 GB,quality_control/*,Per-sample QC metrics; barcode ranks; thresholds; plots,
+preprocess,data/sex_predicted/,44 MB,prepare_anndata/AD,Sex prediction results,
+preprocess,data/integrate/files/,3 MB,integrate/AA,PCR permutation results (pcr_permutation_*.csv). Used for Supp. Fig. 1C and the principal_component_regression supplementary table,yes
+preprocess,data/integrate/first_pass/,122 GB,integrate/AB; AC; AD,First-pass integration: embeddings; trained models (91 GB); objects incl. adata_full.h5ad (input to integrate/AE); benchmarks; plots. Not used by paper outputs. Keep until the paper is accepted; then it can be deleted,optional
+preprocess,data/integrate/second_pass/,1.5 GB,integrate/AE; AF; AH; AI,Second-pass trained models and benchmark results (files/benchmark_results_*.csv). Benchmark results are used for Supp. Fig. 1D and the integration_benchmark supplementary table,yes
+preprocess,data/integrate/third_pass/,1.5 GB,integrate/AJ; AK; AL; AM,Third-pass trained VAE models (incl. the selected model behind X_latent_1); benchmarks; plots. Needed to reproduce X_latent_1 exactly or map new data onto the atlas,yes
+preprocess,data/quality_control_per_cluster/,2.1 GB,quality_control_per_cluster/*,Doublet probabilities; marker scores; pass/fail barcodes,
+preprocess,data/annotate/,8.2 GB,annotate/*,obs.csv; leiden clusterings; UCell scores; pseudobulk DESeq2 one-vs-rest results,yes
+preprocess,data/marker_database/,12 MB,misc/marker_genes.ipynb,Marker gene lists from databases,
+preprocess,data/duplicated_donors.csv; data/excluded_donors.csv,<1 KB,annotate/AD,Original location of the donor lists (copies in data/supplementary_files),yes
+paper,data/supplementary_files/,568 MB,supplementary_files/*,meta_data.csv (all obs) + meta_data_description.csv + donor lists + canonical markers,yes
+paper,data/supplementary_files/tables/,233 MB,supplementary_files/table_*.R,All supplementary tables,yes
+paper,data/figures/figure_1/,35 MB,figures/figure_1.R,Figure 1 PDF + source data + manifest,yes
+paper,data/figures/supplementary_figure_1/,52 MB,figures/supplementary_figure_1.R,Supp. Figure 1 PDF + source data + manifest,yes
+paper,data/marker_genes/,1.5 GB,marker_genes/*,Meta-analysis of marker genes (broad / between) + robust markers,yes
+paper,data/cell_type_proportions/,124 KB,cell_type_proportions/cell_type_proportions.R,Proportions ND vs T2D: per dataset; meta; leave-one-out,yes
+paper,data/meta_data_overview/,331 MB,meta_data_overview/*,Metadata overview + statistical tests,yes
+paper,data/reference.txt,121 KB,manual,References for canonical marker gene sets,yes
+exploration_unfinished,data/differential_genes_across_disease/,279 MB,differential_genes_across_disease/*,DE ND vs T2D: nd_t2d_per_dataset (per-dataset DESeq2 results; meta-analysis; leave-one-out; plots) + files,keep
+exploration_unfinished,data/cell_type_prioritization/,3.6 MB,cell_type_prioritization/*,Augur results,
+exploration_unfinished,data/scdrs/,26 GB,scdrs/prepare_gene_sets.ipynb,GWAS gene sets: gwas_process_file.txt (trait list; URLs; md5); MAGMA results (sumstats_annotated); gene x trait p-value/z-score matrices (pval_zscore); gene sets (gs_files; incl. Gabija T1D/T2D sets). ref_magma (24 GB) and reference (2 GB) are downloadable reference data; only needed to rerun,
+exploration_unfinished,data/disease_relevance/,8.8 GB,disease_relevance/*,Disease relevance scores per dataset,
+archive,data/AB_combined_metadata.csv; data/post_qc_metadata.csv,~350 MB each,meta_data (older),Older metadata exports - superseded by supplementary_files/meta_data.csv,optional
+archive,data/binary_markers_*.csv; data/global_study_variance.csv; data/blood_and_bmi_statistical_test.csv; data/overview_of_data.xlsx,small,older,Older helper files (overview_of_data.xlsx = early dataset overview),keep
+archive,scrna_cartography_clone/,1.7 GB,,Not part of pipeline,optional
+environment,scrna_cartography*/ ; r_library/ ; dreampy/,conda envs 36 GB; r_library 2.9 GB; dreampy 148 MB,,Conda environments / R library (not in git; specs in practical_info/),yes
+environment,genome_files/ ; scripts/hg38/ ; whitelist/,genome_files 2.6 GB; scripts/hg38 28 GB; whitelist 493 MB,,Genome annotation; STAR index; 10x whitelists,yes
+environment,scDRS/,257 MB,manual (git clone),scDRS source: GitHub main branch (commit 644a5c7); installed with pip install -e . and used by disease_relevance/AB. Newer than the v1.0.4 release (it includes a NumPy >= 2.0 fix for the Geary's C test); no local code changes. Not in git,yes
+environment,MAGMA/,52 MB,manual (download),MAGMA binary used by scdrs/prepare_gene_sets.ipynb. Not in git,yes
+environment,whitelist.tar.gz,75 MB,manual,Compressed copy of whitelist/,optional
+environment,practical_info/,420 KB,manual,Conda environment specs (*.yml); R library list and install script; UCloud JupyterLab job settings. In git,yes
+environment,misc_scripts/,72 KB,manual,Setup notes (conda; jupyter kernels; scPoli install; git). Not in git,yes
+paper,methods.docx,176 KB,manual,Methods section for all analyses so far,yes
