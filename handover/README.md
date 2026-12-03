@@ -1,6 +1,6 @@
 # Islet Cartography scRNA-seq — handover (START HERE)
 
-:warning: if you are viewing this on github, you might now be able to assess all files such as methods and figures, as these are only available on ucloud
+:warning: if you are viewing this on github, you might now be able to access all files such as methods and figures, as these are only available on ucloud.
 
 **In short:** all preprocessing is finished. The final, annotated atlas <kbd>data/anndata/AH_combined.h5ad</kbd> is ready to use, and you can start biological analyses **without reading or rerunning any preprocessing scripts**. Figure 1, Supplementary Figure 1, the supplementary tables and the methods are done. Three biological analyses were started but not finished.
 
