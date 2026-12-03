@@ -12,19 +12,19 @@
 
 1. **Code:** fork `https://github.com/Isabellvse/islet_cartography_scrna` and clone it into a folder named `islet_cartography_scrna` (R scripts find files relative to the folder *above* the repo, see [scripts_overview.md](scripts_overview.md)).
 2. **Environment:** Python `/work/islet_cartography_scrna/scrna_cartography_deseq` ([spec](../practical_info/scrna_cartography_deseq2.yml)); R packages in `r_library/`, loaded by `source(here::here("islet_cartography_scrna/scripts/misc/set_up.R"))`.
-3. **Load the atlas and remove excluded donors** (required for any donor-level analysis):
+3. **Load the atlas and how to remove excluded donors** (required for any donor-level analysis):
 
    ```python
    import anndata as ad, pandas as pd
 
-   adata = ad.read_h5ad("data/anndata/AH_combined.h5ad", backed="r")   # 22 GB: open in backed mode
+   adata = ad.read_h5ad("data/anndata/AH_combined.h5ad")   # Open in backed mode
    excl = pd.read_csv("data/supplementary_files/excluded_donors.csv", sep="\t")
 
    key  = adata.obs["ic_id_donor_overall"].astype(str) + "__" + adata.obs["ic_id_dataset"].astype(str)
    drop = set(excl["ic_id_donor_overall"].astype(str) + "__" + excl["ic_id_dataset"].astype(str))
-   keep = ~key.isin(drop)                                                # removes 5,342 cells (23 donor × dataset pairs)
+   keep = ~key.isin(drop) 
 
-   beta = adata[keep & (adata.obs["cell_type"] == "beta")].to_memory()   # subset before loading into memory
+   adata_sub = adata[keep].to_memory()   # subset before loading into memory
    ```
 
 4. **Main columns:** `cell_type` (17) / `cell_type_broad` (13), `disease_hba1c` (nd / pre / t2d), `sex_predicted`, `ic_id_donor_overall` (donor), `ic_id_dataset` (dataset / batch). Raw counts in `layers["counts"]`, log-normalized values in `X`.
