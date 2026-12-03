@@ -19,11 +19,11 @@ dir.create(paste0(base_path, "/", "objects"), showWarnings = FALSE)
 
 # Load --------------------------------------------------------------------
 # High confidence genes
-traitxgene <- readxl::read_xlsx(here::here("islet_cartography_scrna/data/scdrs/files/NIHMS1956161-supplement-Supp_Tables.xlsx"), 
+traitxgene <- readxl::read_xlsx(here::here("islet_cartography_scrna/data/disease_relevance/files/NIHMS1956161-supplement-Supp_Tables.xlsx"), 
                                 sheet= "S11.High confidence PoPS genes", skip = 1)
 
 # Full name of traits
-full_name <- readxl::read_xlsx(here::here("islet_cartography_scrna/data/scdrs/files/NIHMS1956161-supplement-Supp_Tables.xlsx"), 
+full_name <- readxl::read_xlsx(here::here("islet_cartography_scrna/data/disease_relevance/files/NIHMS1956161-supplement-Supp_Tables.xlsx"), 
                                sheet= "S1.Trait summary", skip = 1) |> 
   dplyr::mutate(Description = snakecase::to_snake_case(Description))
 
