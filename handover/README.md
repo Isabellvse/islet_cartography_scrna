@@ -11,7 +11,7 @@
 ## Quick start
 
 1. **Code:** fork `https://github.com/Isabellvse/islet_cartography_scrna` and clone it into a folder named `islet_cartography_scrna` (R scripts find files relative to the folder *above* the repo, see [scripts_overview.md](scripts_overview.md)).
-2. **Environment:** Python `/work/islet_cartography_scrna/scrna_cartography_deseq` ([spec](../practical_info/scrna_cartography_deseq2.yml)); R packages in `r_library/`[spec](../practical_info/r_library.csv), loaded by `source(here::here("islet_cartography_scrna/scripts/misc/set_up.R"))`.
+2. **Environment:** Python `/work/islet_cartography_scrna/scrna_cartography_deseq` ([spec](../practical_info/scrna_cartography_deseq2.yml)); R packages in `r_library/`([spec](../practical_info/r_library.csv)), loaded by `source(here::here("islet_cartography_scrna/scripts/misc/set_up.R"))`.
 3. **Load the atlas and how to remove excluded donors** (required for any donor-level analysis):
 
    ```python
