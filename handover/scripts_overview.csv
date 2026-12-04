@@ -35,7 +35,7 @@ preprocess,32,integrate,AJ_third_pass_integrate.ipynb,Third pass: train own VAE 
 preprocess,33,integrate,AK_third_pass_benchmark.ipynb,Benchmark third-pass latents,AF_combined.h5ad,data/integrate/third_pass/files/benchmark_*.csv,final,
 preprocess,34,integrate,AL_third_pass_plotting_benchmark.R,Plot third-pass benchmark,third_pass benchmark csv,data/integrate/third_pass/plot,final,
 preprocess,35,integrate,AM_third_pass_plot_umap.ipynb,Neighbors + UMAP on X_latent_1,AF_combined.h5ad,data/anndata/AG_combined.h5ad,final,
-preprocess,36,annotate,AA_prepare.ipynb,Leiden clustering for annotation,AF_combined.h5ad,AG_combined.h5ad; leiden_1.5_clusterings_igraph.csv,final,TODO: check order vs integrate/AM (both write AG_combined)
+preprocess,36,annotate,AA_prepare.ipynb,Leiden clustering for annotation,AF_combined.h5ad,AG_combined.h5ad; leiden_1.5_clusterings_igraph.csv,final,
 preprocess,37,annotate,AB_cleanup_adata_add_extended_metadata.ipynb,Add data_status; medication; patch-seq metadata and predicted sex,AG_combined.h5ad + metadata csvs,data/anndata/AH_combined.h5ad,final,
 preprocess,38,annotate,AC_add_cell_type_annotation_to_anndata.ipynb,Add manual cell_type / cell_type_broad to object,AH_combined.h5ad,AH_combined.h5ad (in place); data/annotate/files/obs.csv,final,
 preprocess,39,annotate,AD_find_duplicated_donors_and_donors_to_exclude.R,Find donors present in several datasets; choose which to keep; add revoked,data/annotate/files/obs.csv,data/duplicated_donors.csv; data/excluded_donors.csv,final,Copied to data/supplementary_files
@@ -43,14 +43,14 @@ preprocess,40,annotate,AE_marker_genes_deseq2_cell_type_broad_unique_donor.ipynb
 preprocess,41,annotate,AF_marker_genes_deseq2_cell_type_between_unique_donor.ipynb,Pseudobulk DESeq2 between sub cell types within broad types; UMAP export,AH_combined.h5ad; duplicated_donors.csv,data/annotate/deseq_onevsother_unique_between,final,Also exports Figure 1C data
 preprocess,42,annotate,AG_canonical_genes_score.ipynb,UCell scores of canonical marker gene sets,AH_combined.h5ad,data/annotate/files/ucell_canonical_genes.csv,final,Supp. Fig 1F
 preprocess,43,annotate,AH_annotation_agreement.R,Agreement between own annotation and study annotations,obs.csv,data/annotate/plot,final,Supp. Fig 1G-H
-paper,,marker_genes,cell_type_broad.R,Meta-analysis of broad cell type marker DESeq2 results across datasets,data/annotate/deseq_onevsother_broad_unique,data/marker_genes/cell_type_broad/meta_*,final,Run with Rscript
-paper,,marker_genes,cell_type_broad_robust_markers.R,Select robust markers + top 4 per broad type,meta results,data/marker_genes/cell_type_broad/robust_markers,final,Figure 1D
-paper,,marker_genes,cell_type_broad_dotplot.R,Dotplot of top 4 markers (broad),robust_markers/top_4.csv,meta_plots,final,Figure 1D
-paper,,marker_genes,cell_type_broad_forest.R,Forest / leave-one-out plots of top markers (broad),meta results,meta_plots,final,Figure 1E (IAPP beta)
-paper,,marker_genes,cell_type_between.R,Meta-analysis of sub cell type markers,data/annotate/deseq_onevsother_unique_between,data/marker_genes/cell_type_between/meta_*,final,
-paper,,marker_genes,cell_type_between_robust_markers.R,Robust markers + top 4 per sub cell type,meta results,data/marker_genes/cell_type_between/robust_markers,final,Figure 1D
-paper,,marker_genes,cell_type_between_dotplot.R,Dotplot of top 4 markers (sub types),top_4.csv,meta_plots,final,
-paper,,marker_genes,cell_type_between_forest.R,Forest plots of top markers (sub types),meta results,meta_plots,final,
+paper,40A,marker_genes,cell_type_broad.R,Meta-analysis of broad cell type marker DESeq2 results across datasets,data/annotate/deseq_onevsother_broad_unique,data/marker_genes/cell_type_broad/meta_*,final,Run with Rscript
+paper,40B,marker_genes,cell_type_broad_robust_markers.R,Select robust markers + top 4 per broad type,meta results,data/marker_genes/cell_type_broad/robust_markers,final,Figure 1D
+paper,40C,marker_genes,cell_type_broad_dotplot.R,Dotplot of top 4 markers (broad),robust_markers/top_4.csv,meta_plots,final,Figure 1D
+paper,40D,marker_genes,cell_type_broad_forest.R,Forest / leave-one-out plots of top markers (broad),meta results,meta_plots,final,Figure 1E (IAPP beta)
+paper,41A,marker_genes,cell_type_between.R,Meta-analysis of sub cell type markers,data/annotate/deseq_onevsother_unique_between,data/marker_genes/cell_type_between/meta_*,final,
+paper,41B,marker_genes,cell_type_between_robust_markers.R,Robust markers + top 4 per sub cell type,meta results,data/marker_genes/cell_type_between/robust_markers,final,Figure 1D
+paper,41C,marker_genes,cell_type_between_dotplot.R,Dotplot of top 4 markers (sub types),top_4.csv,meta_plots,final,
+paper,41D,marker_genes,cell_type_between_forest.R,Forest plots of top markers (sub types),meta results,meta_plots,final,
 paper,,marker_genes,canonical_marker_genes.R,Plot UCell canonical marker scores,ucell_canonical_genes.csv,data/annotate/plot,final,Supp. Fig 1F
 paper,,cell_type_proportions,cell_type_proportions.R,Cell type proportions ND vs T2D: per-dataset binomial GLM + meta-analysis + leave-one-out,obs.csv; excluded_donors.csv,data/cell_type_proportions/files,final,Figure 1F
 paper,,meta_data_overview,AA_overview.R,Metadata overview heatmap; donor stats; cells per donor; composition,obs.csv,data/meta_data_overview,final,Figure 1A-B; Supp. Fig 1B; 1I
