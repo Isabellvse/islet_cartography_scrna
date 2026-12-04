@@ -1,0 +1,8 @@
+enviroment, used_for
+scrna_cartography, Alignment
+scrna_cartography_clone, Alignment
+scrna_cartography_py_analysis, Preprocessing; PCR; scVI; sysVI; cVAE; doublets; clustering; benchmark (first and second pass)
+scrna_cartography_py_benchmark, Benchmark (third pass)
+scrna_cartography_scpoli, scPoli
+scrna_cartography_deseq, Sex prediction; annotation; UCell; pseudobulk; PyDESeq2
+r_library, all R scripts
