@@ -32,10 +32,6 @@ All in `data/anndata/`, named in the order they were made. **You should only nee
 
 `data/anndata/raw/` has one object per dataset before combining; `data/anndata/preprocess/` the same with read-based datasets gene-length normalized (can be deleted, see the CSV).
 
-## The `keep` column in the CSV
-
-`yes` (keep), `optional` (can be deleted if space is needed), `TODO` (not decided yet), or empty (not assessed). In `produced_by`, `annotate/AC` means `scripts/annotate/AC_….ipynb`.
-
 ## Things to be aware of
 
 - **Some folders are very large.** `data/integrate/` (125 GB) and `data/scdrs/` (26 GB, mostly downloadable reference data)

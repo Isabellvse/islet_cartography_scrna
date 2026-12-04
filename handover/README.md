@@ -37,8 +37,8 @@
 |---|---|
 | What is in the atlas, which columns and filters to use | [adata_description.md](adata_description.md) |
 | Cell-level metadata, and a description of every column | [meta_data.csv](../data/supplementary_files/meta_data.csv), [meta_data_description.csv](../data/supplementary_files/meta_data_description.csv) |
-| Donors to remove for donor-level analyses | [excluded_donors.csv](../data/supplementary_files/excluded_donors.csv) |
-| Donor metadata, dataset overview, marker genes, … | `/data/supplementary_files/tables` (see dection Paper below) |
+| Donors to remove for donor-level analyses | excluded and duplicated donors: [excluded_donors.csv](../data/supplementary_files/excluded_donors.csv) |
+| Donor metadata, dataset overview, marker genes, … | `/data/supplementary_files/tables` (see section Paper below) |
 | Methods, figures and supplementary files | See section Paper below |
 | How the data folders are organized / every data folder | [data_overview.md](data_overview.md) / [data_overview.csv](data_overview.csv) |
 | How the scripts are organized / every script | [scripts_overview.md](scripts_overview.md) / [scripts_overview.csv](scripts_overview.csv) |
@@ -48,9 +48,9 @@
 
 - **Methods:** [methods.docx](../data/paper_text/methods.docx) or [methods.pdf](../data/paper_text/methods.pdf). 
 - **Figures:** [data/figures/](../data/figures), one folder per figure (made by `scripts/figures/<figure>.R`). Each folder has the PDF, one source-data CSV per panel, and a `*_manifest.csv` mapping panel → source-data file → script.
-- **Supplementary tables:** `data/supplementary_files/tables/`, 23 tables. Each `supplementary_table_<name>.csv` is made by `scripts/supplementary_files/table_<name>.R`. Topics: data and metadata, QC, integration, annotation, marker genes, cell type proportions, DE ND vs T2D.
+- **Supplementary tables:** `data/supplementary_files/tables/`. Each `supplementary_table_<name>.csv` is made by `scripts/supplementary_files/table_<name>.R`. Topics: data and metadata, QC, integration, annotation, marker genes, cell type proportions, DE ND vs T2D.
 - **Other supplementary files** (to be published with the paper): `data/supplementary_files/`: cell metadata and its description, canonical marker gene sets, and the donor lists.
-- **Intermediate objects (about 285 GB) are kept on purpose:** `data/anndata/A_`…`AG_combined.h5ad` and `data/integrate/first_pass/`. Keep them until the paper is accepted, in case reviewers ask for analyses to be rerun; after that they can be deleted. Details and what must always be kept: [data_overview.md](data_overview.md).
+- **Intermediate objects (about 285 GB) are kept on purpose:** `data/anndata/A_`…`AG_combined.h5ad` and `data/integrate/first_pass/`. Keep them until the paper is accepted, in case reviewers ask for analyses to be rerun; after that they can be deleted.
 
 ## Pipeline at a glance
 

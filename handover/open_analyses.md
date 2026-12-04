@@ -54,7 +54,7 @@ Three analyses were started but not finished. Read the section for an analysis o
 
 ## 3. Disease relevance (scDRS)
 
-*I would start over an look more into the PoPs genes*
+*I would start over and look more into the PoPs genes*
 
 **Summary**
 
